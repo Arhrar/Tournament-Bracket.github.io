@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Турнирная сетка</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-l: #a78bfa;
+            --primary-d: #6d28d9;
+            --secondary: #ec4899;
+            --accent: #c084fc;
+            --bg: #0a0a0f;
+            --bg2: #12121a;
+            --card: rgba(25, 25, 40, 0.95);
+            --input-bg: rgba(35, 35, 55, 0.7);
+            --text: #f5f3ff;
+            --text2: #a78bfa;
+            --text3: #6b7280;
+            --green: #10b981;
+            --green-bg: rgba(16, 185, 129, 0.12);
+            --green-border: rgba(16, 185, 129, 0.35);
+            --border: rgba(139, 92, 246, 0.2);
+            --border-l: rgba(139, 92, 246, 0.4);
+            --line: rgba(139, 92, 246, 0.25);
+            --glow: rgba(139, 92, 246, 0.2);
+            --shadow-intensity: 0.5;
+            --corner-radius: 14px;
+            --font-scale: 0.9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .bg-layer {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            transition: all 0.5s ease;
+        }
+        .bg-orb1 {
+            position: absolute; width: 600px; height: 600px; border-radius: 50%;
+            background: var(--primary); filter: blur(120px); opacity: 0.08;
+            top: -20%; left: -10%; animation: float1 20s ease-in-out infinite alternate;
+        }
+        .bg-orb2 {
+            position: absolute; width: 500px; height: 500px; border-radius: 50%;
+            background: var(--secondary); filter: blur(120px); opacity: 0.07;
+            bottom: -20%; right: -10%; animation: float2 25s ease-in-out infinite alternate;
+        }
+        .bg-orb3 {
+            position: absolute; width: 400px; height: 400px; border-radius: 50%;
+            background: var(--accent); filter: blur(100px); opacity: 0.05;
+            top: 30%; left: 50%; animation: float3 18s ease-in-out infinite alternate;
+        }
+        .bg-pattern {
+            position: absolute; inset: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(139,92,246,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(236,72,153,0.08) 0%, transparent 50%),
+                repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(255,255,255,0.02) 35px, rgba(255,255,255,0.02) 70px);
+            opacity: 0.6;
+        }
+        @keyframes float1 { 0%{transform:translate(0,0)} 100%{transform:translate(80px,60px)} }
+        @keyframes float2 { 0%{transform:translate(0,0)} 100%{transform:translate(-60px,-80px)} }
+        @keyframes float3 { 0%{transform:translate(0,0)} 100%{transform:translate(-40px,40px)} }
+
+        .main-container {
+            position: relative; z-index: 1;
+            width: 100%;
+            display: flex; flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center; padding: 24px 20px 20px;
+            width: 100%; max-width: 1400px;
+        }
+        .header h1 {
+            font-size: 2.4rem; font-weight: 900;
+            background: linear-gradient(135deg, var(--text) 0%, var(--primary-l) 50%, var(--secondary) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            display: flex; align-items: center; justify-content: center; gap: 12px;
+        }
+        .header-icon {
+            width: 48px; height: 48px;
+            filter: drop-shadow(0 0 12px var(--glow));
+        }
+
+        .content-wrapper {
+            width: 100%;
+            max-width: 1920px;
+            padding: 0 20px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .bracket-container {
+            width: 100%;
+            background: var(--card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 16px 48px rgba(0,0,0,var(--shadow-intensity)), 0 0 0 1px rgba(255,255,255,.03);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            min-height: 300px;
+        }
+
+        .bracket-header {
+            padding: 16px 24px;
+            background: linear-gradient(135deg, rgba(139,92,246,.06), rgba(236,72,153,.06));
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            flex-shrink: 0;
+        }
+        .bracket-title {
+            font-size: 1.2rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-l), var(--secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .bracket-controls { display: flex; gap: 10px; }
+
+        .btn-icon {
+            width: 40px; height: 40px;
+            border: 1px solid var(--border);
+            background: var(--input-bg);
+            border-radius: 10px;
+            color: var(--text2);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all .2s; font-size: 1.15rem;
+        }
+        .btn-icon:hover {
+            background: rgba(139,92,246,.2);
+            border-color: var(--primary-l);
+            color: var(--text);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px var(--glow);
+        }
+
+        .bracket-scroll {
+            overflow: auto;
+            padding: 24px;
+            background: 
+                radial-gradient(ellipse at 20% 30%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(236, 72, 153, 0.06) 0%, transparent 50%),
+                linear-gradient(135deg, rgba(255,255,255,.02), rgba(0,0,0,.1));
+            position: relative;
+        }
+        .bracket-scroll::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: 
+                repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(139,92,246,.03) 35px, rgba(139,92,246,.03) 70px);
+            pointer-events: none;
+        }
+
+        .bracket-wrap {
+            display: flex; gap: 0; align-items: stretch; min-height: 100%;
+            position: relative;
+        }
+
+        .settings-panel {
+            position: fixed; top: 0; right: -500px;
+            width: 480px; height: 100vh;
+            background: var(--bg2);
+            border-left: 1px solid var(--border);
+            box-shadow: -8px 0 40px rgba(0,0,0,.6);
+            z-index: 1000; transition: right .3s ease;
+            display: flex; flex-direction: column;
+        }
+        .settings-panel.open { right: 0; }
+
+        .settings-header {
+            padding: 24px 28px;
+            background: linear-gradient(135deg, rgba(139,92,246,.1), rgba(236,72,153,.08));
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            flex-shrink: 0;
+        }
+        .settings-header h2 {
+            font-size: 1.25rem; font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-l), var(--secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .close-btn {
+            width: 36px; height: 36px;
+            border: 1px solid var(--border);
+            background: var(--input-bg);
+            border-radius: 10px; color: var(--text2);
+            cursor: pointer; font-size: 1.2rem;
+            transition: all .2s;
+        }
+        .close-btn:hover { background: rgba(139,92,246,.2); color: var(--text); transform: rotate(90deg); }
+
+        .settings-content {
+            flex: 1; overflow-y: auto; padding: 28px;
+        }
+
+        .settings-section {
+            margin-bottom: 28px; padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .settings-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .settings-section-title {
+            font-size: .82rem; font-weight: 700; color: var(--primary-l);
+            text-transform: uppercase; letter-spacing: 1.2px;
+            margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+        }
+
+        .settings-grid { display: grid; gap: 16px; }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label {
+            font-size: .75rem; font-weight: 700; color: var(--text2);
+            text-transform: uppercase; letter-spacing: .8px;
+        }
+        .field input, .field select, .field textarea {
+            background: var(--input-bg); border: 1px solid var(--border);
+            border-radius: 11px; padding: 11px 15px; color: var(--text);
+            font-family: 'Inter', sans-serif; font-size: .9rem;
+            outline: none; transition: all .2s;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            border-color: var(--primary-l); box-shadow: 0 0 0 3px var(--glow);
+        }
+        .field select {
+            cursor: pointer; appearance: none;
+            background-image: url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath fill='%23a78bfa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 12px center;
+            padding-right: 34px;
+        }
+        .field select option { background: var(--bg2); color: var(--text); }
+        .field textarea { resize: vertical; min-height: 90px; }
+        .field .hint { font-size: .7rem; color: var(--text3); }
+
+        .color-picker-grid {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+        }
+        .color-option {
+            width: 100%; aspect-ratio: 1; border-radius: 12px;
+            border: 3px solid transparent; cursor: pointer;
+            transition: all .2s; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+        }
+        .color-option:hover { transform: scale(1.1); }
+        .color-option.active {
+            border-color: var(--text);
+            box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px var(--text);
+        }
+
+        .bg-picker-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+        }
+        .bg-option {
+            width: 100%; aspect-ratio: 16/9; border-radius: 10px;
+            border: 3px solid transparent; cursor: pointer;
+            transition: all .2s; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+        }
+        .bg-option:hover { transform: scale(1.05); }
+        .bg-option.active {
+            border-color: var(--text);
+            box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px var(--text);
+        }
+        .bg-option:nth-child(1) { background: linear-gradient(135deg, #1e1b4b, #312e81); }
+        .bg-option:nth-child(2) { background: linear-gradient(135deg, #0f172a, #1e293b); }
+        .bg-option:nth-child(3) { background: linear-gradient(135deg, #1a1a2e, #16213e); }
+        .bg-option:nth-child(4) { background: linear-gradient(135deg, #0f0f1e, #1a1a3e); }
+        .bg-option:nth-child(5) { background: linear-gradient(135deg, #1a0f1a, #2d1b2d); }
+        .bg-option:nth-child(6) { background: linear-gradient(135deg, #0a1628, #1e3a5f); }
+
+        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
+        .file-input-wrapper input[type=file] { position: absolute; left: -9999px; }
+        .file-input-label {
+            display: block; padding: 14px 18px;
+            background: var(--input-bg); border: 2px dashed var(--border);
+            border-radius: 12px; text-align: center; cursor: pointer;
+            transition: all .2s; font-weight: 600; color: var(--text2);
+        }
+        .file-input-label:hover {
+            background: rgba(139,92,246,.1); border-color: var(--primary-l);
+            transform: translateY(-1px);
+        }
+        .file-input-label.has-file {
+            border-color: var(--green-border);
+            background: var(--green-bg);
+            color: var(--green);
+        }
+
+        .settings-footer {
+            padding: 24px 28px;
+            background: rgba(139,92,246,.05);
+            border-top: 1px solid var(--border);
+            display: flex; flex-direction: column; gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            padding: 13px 22px; border: none; border-radius: 12px;
+            font-family: 'Inter', sans-serif; font-size: .92rem; font-weight: 700;
+            cursor: pointer; transition: all .2s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn:active { transform: scale(.98); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff; box-shadow: 0 4px 16px var(--glow);
+        }
+        .btn-primary:hover { box-shadow: 0 8px 28px var(--glow); transform: translateY(-2px); }
+        .btn-secondary {
+            background: var(--input-bg); color: var(--text2); border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { background: rgba(139,92,246,.15); border-color: var(--primary-l); color: var(--text); }
+
+        .dropdown { position: relative; }
+        .dd-menu {
+            display: none; position: absolute; bottom: calc(100% + 8px); left: 0;
+            background: var(--bg2); border: 1px solid var(--border-l);
+            border-radius: 12px; min-width: 230px; overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0,0,0,.6); z-index: 50;
+        }
+        .dd-menu.show { display: block; }
+        .dd-menu button {
+            display: flex; align-items: center; gap: 10px;
+            width: 100%; padding: 12px 18px; background: none; border: none;
+            color: var(--text2); font-family: 'Inter', sans-serif; font-size: .88rem;
+            cursor: pointer; text-align: left; transition: all .15s; font-weight: 500;
+        }
+        .dd-menu button:hover { background: rgba(139,92,246,.12); color: var(--text); }
+
+        .round-col {
+            display: flex; flex-direction: column; justify-content: space-around;
+            min-width: 270px; flex-shrink: 0;
+            position: relative; padding: 0 18px;
+        }
+        .round-col::after {
+            content: ''; position: absolute; right: 0; top: 0; bottom: 0;
+            width: 1px; background: linear-gradient(to bottom, transparent, var(--line), transparent);
+        }
+        .round-col:last-child::after { display: none; }
+
+        .round-title {
+            text-align: center; padding: 8px 0 18px;
+            font-size: .72rem; font-weight: 700; color: var(--text2);
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+        .round-title .rn {
+            display: block; font-size: 1.7rem; font-weight: 900;
+            background: linear-gradient(135deg, var(--text), var(--primary-l));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .match-cell { flex: 1; display: flex; align-items: center; margin: 8px 0; }
+
+        .match-card {
+            width: 100%; background: var(--input-bg);
+            border: 1px solid var(--border); border-radius: var(--corner-radius);
+            overflow: hidden; transition: all .25s;
+            position: relative; z-index: 2;
+            box-shadow: 0 2px 8px rgba(0,0,0,.2);
+        }
+        .match-card:hover {
+            border-color: var(--primary-l);
+            box-shadow: 0 6px 24px var(--glow);
+            transform: translateX(3px);
+        }
+        .match-card.done { border-color: var(--green-border); }
+        .match-card.bye-card { opacity: 0.3; }
+
+        .p-row {
+            display: flex; align-items: center; padding: 0 8px; height: 46px;
+            transition: background .15s; position: relative;
+        }
+        .p-row:first-child { border-bottom: 1px solid var(--border); }
+        .p-row:hover { background: rgba(139,92,246,.06); }
+        .p-row.winner { background: var(--green-bg); }
+        .p-row.winner .p-name { color: var(--green); font-weight: 700; }
+        .p-row.loser { opacity: .35; }
+
+        .win-btn {
+            position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+            width: 24px; height: 24px; border-radius: 50%;
+            background: var(--input-bg); border: 2px solid var(--text3);
+            cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center;
+            opacity: 0; z-index: 2;
+        }
+        .match-card:hover .win-btn { opacity: 1; }
+        .win-btn:hover { border-color: var(--green); background: var(--green-bg); }
+        .win-btn.active { 
+            border-color: var(--green); 
+            background: var(--green); 
+            opacity: 1;
+            box-shadow: 0 0 8px var(--green);
+        }
+        .win-btn.active::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 800; }
+
+        .p-name {
+            flex: 1; font-size: calc(var(--font-scale) * 0.95rem); font-weight: 500;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            padding: 0 8px; color: var(--text);
+        }
+        .p-name.tbd { color: var(--text3); font-style: italic; }
+
+        .p-score {
+            width: 34px; text-align: center; font-size: calc(var(--font-scale) * 0.95rem); font-weight: 800;
+            color: var(--text2); margin-right: 6px;
+            background: rgba(0,0,0,.3); padding: 4px 6px; border-radius: 7px;
+        }
+        .p-row.winner .p-score { color: var(--green); background: var(--green-bg); }
+
+        .score-edit {
+            width: 34px; text-align: center;
+            background: rgba(0,0,0,.4); border: 1px solid transparent;
+            border-radius: 7px; padding: 4px 2px; color: var(--text);
+            font-family: 'Inter', sans-serif; font-size: calc(var(--font-scale) * 0.95rem); font-weight: 800;
+            outline: none; transition: all .2s; margin-right: 6px;
+        }
+        .score-edit:hover { border-color: var(--text3); }
+        .score-edit:focus { border-color: var(--primary-l); box-shadow: 0 0 0 2px var(--glow); }
+
+        .champ-col {
+            min-width: 230px; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; padding-left: 18px;
+        }
+        .champ-card {
+            background: linear-gradient(135deg, rgba(139,92,246,.08), rgba(236,72,153,.08));
+            border: 2px solid transparent;
+            border-radius: 18px; padding: 34px 38px; text-align: center;
+            position: relative;
+            animation: champGlow 2.5s ease-in-out infinite alternate;
+        }
+        .champ-card::before {
+            content: ''; position: absolute; inset: 0; border-radius: 18px; padding: 2px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+            pointer-events: none;
+        }
+        @keyframes champGlow {
+            from { box-shadow: 0 0 24px rgba(139,92,246,.15); }
+            to   { box-shadow: 0 0 48px rgba(139,92,246,.3), 0 0 80px rgba(236,72,153,.15); }
+        }
+        .champ-card .trophy-img {
+            width: 64px; height: 64px; object-fit: contain; margin: 0 auto;
+            filter: drop-shadow(0 0 12px var(--glow));
+        }
+        .champ-card .trophy-svg {
+            width: 64px; height: 64px; margin: 0 auto;
+        }
+        .champ-card .trophy-svg path { fill: url(#trophyGrad); }
+        .champ-card .lbl {
+            font-size: .7rem; color: var(--text2);
+            text-transform: uppercase; letter-spacing: 3px;
+            font-weight: 700; margin-top: 14px;
+        }
+        .champ-card .cname {
+            font-size: 1.4rem; font-weight: 900; margin-top: 8px;
+            background: linear-gradient(135deg, var(--text), var(--primary-l));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .third-section {
+            margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--border);
+        }
+        .third-section .tp-title {
+            text-align: center; font-size: .8rem; color: var(--text2);
+            text-transform: uppercase; letter-spacing: 2.5px;
+            font-weight: 700; margin-bottom: 18px;
+        }
+        .tp-match { max-width: 320px; margin: 0 auto; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .round-col { animation: fadeUp .5s ease forwards; opacity: 0; }
+        .round-col:nth-child(1) { animation-delay: .06s; }
+        .round-col:nth-child(2) { animation-delay: .12s; }
+        .round-col:nth-child(3) { animation-delay: .18s; }
+        .round-col:nth-child(4) { animation-delay: .24s; }
+
+        .empty { text-align: center; padding: 100px 20px; }
+        .empty .ico { 
+            width: 120px; height: 120px; margin: 0 auto 16px;
+            opacity: .4;
+            filter: grayscale(100%) brightness(0.6);
+        }
+        .empty h3 { color: var(--text2); font-size: 1.2rem; margin-bottom: 8px; font-weight: 700; }
+
+        #confetti-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8rem; }
+            .settings-panel { width: 100%; right: -100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-layer" id="bgLayer">
+    <div class="bg-orb1"></div>
+    <div class="bg-orb2"></div>
+    <div class="bg-orb3"></div>
+    <div class="bg-pattern"></div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="main-container">
+    <div class="header">
+        <h1>
+            <svg class="header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="url(#trophyGrad)"/>
+                <defs>
+                    <linearGradient id="trophyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#8b5cf6"/>
+                        <stop offset="100%" style="stop-color:#ec4899"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            Турнирная сетка
+        </h1>
+    </div>
+
+    <div class="content-wrapper">
+        <div class="bracket-container" id="bracketContainer">
+            <div class="bracket-header">
+                <div class="bracket-title" id="bracketTitle">SK_Champions</div>
+                <div class="bracket-controls">
+                    <button class="btn-icon" onclick="toggleSettings()" title="Настройки">
+                        <i class="fa fa-cog" aria-hidden="true"></i>
+                        </svg>
+                    </button>
+                    <button class="btn-icon" onclick="triggerConfetti()" title="конфетти">
+                        <i class="fa fa-check" aria-hidden="true"></i>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="bracket-scroll" id="bracketScroll">
+                <div class="empty" id="emptyState">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                    </svg>
+                    <h3>Сетка ещё не создана</h3>
+                    <p>Нажмите <i class="fa fa-cog" aria-hidden="true"></i> и настройте турнир</p>
+                </div>
+                <div id="bracketContent" style="display:none"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Panel -->
+<div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+        <h2>Настройки</h2>
+        <button class="close-btn" onclick="toggleSettings()">✕</button>
+    </div>
+    <div class="settings-content">
+        
+        <div class="settings-section">
+            <div class="settings-grid">
+                <div class="field">
+                    <label>Название</label>
+                    <input type="text" id="tName" value="SK_Champions">
+                </div>
+                <div class="field">
+                    <label>Участников</label>
+                    <select id="tSize">
+                        <option value="4">4 участника</option>
+                        <option value="8" selected>8 участников</option>
+                        <option value="16">16 участников</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Посев</label>
+                    <select id="tSeed">
+                        <option value="standard">Стандартный</option>
+                        <option value="random">Случайный</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Формат</label>
+                    <select id="tFormat">
+                        <option value="bo1">Best of 1</option>
+                        <option value="bo3" selected>Best of 3</option>
+                        <option value="bo5">Best of 5</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-section-title">Цветовая тема</div>
+            <div class="color-picker-grid" id="themePicker">
+                <div class="color-option active" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)" data-theme="purple" onclick="setTheme('purple')"></div>
+                <div class="color-option" style="background:linear-gradient(135deg,#3b82f6,#10b981)" data-theme="blue" onclick="setTheme('blue')"></div>
+                <div class="color-option" style="background:linear-gradient(135deg,#f59e0b,#ef4444)" data-theme="orange" onclick="setTheme('orange')"></div>
+                <div class="color-option" style="background:linear-gradient(135deg,#10b981,#06b6d4)" data-theme="green" onclick="setTheme('green')"></div>
+                <div class="color-option" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)" data-theme="indigo" onclick="setTheme('indigo')"></div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-section-title">Фон</div>
+            <div class="bg-picker-grid" id="bgPicker">
+                <div class="bg-option active" data-bg="0" onclick="setBg(0)"></div>
+                <div class="bg-option" data-bg="1" onclick="setBg(1)"></div>
+                <div class="bg-option" data-bg="2" onclick="setBg(2)"></div>
+                <div class="bg-option" data-bg="3" onclick="setBg(3)"></div>
+                <div class="bg-option" data-bg="4" onclick="setBg(4)"></div>
+                <div class="bg-option" data-bg="5" onclick="setBg(5)"></div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-section-title">Отображение</div>
+            <div class="settings-grid">
+                <div class="field">
+                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                        <input type="checkbox" id="showThird" style="width:18px;height:18px;accent-color:var(--primary);">
+                        Матч за 3-е место
+                    </label>
+                </div>
+                <div class="field">
+                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                        <input type="checkbox" id="showWinners" checked style="width:18px;height:18px;accent-color:var(--primary);">
+                        Показывать галочки победителей
+                    </label>
+                </div>
+                <div class="field">
+                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                        <input type="checkbox" id="showScores" checked style="width:18px;height:18px;accent-color:var(--primary);">
+                        Показывать счёт
+                    </label>
+                </div>
+                <div class="field">
+                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                        <input type="checkbox" id="animateCards" checked style="width:18px;height:18px;accent-color:var(--primary);">
+                        Анимация карточек
+                    </label>
+                </div>
+                <div class="field">
+                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                        <input type="checkbox" id="autoConfetti" checked style="width:18px;height:18px;accent-color:var(--primary);">
+                        Конфетти при победе
+                    </label>
+                </div>
+                <div class="field">
+                    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                        <input type="checkbox" id="hideByes" checked style="width:18px;height:18px;accent-color:var(--primary);">
+                        Скрыть матчи с BYE
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-section-title">Стилизация</div>
+            <div class="settings-grid">
+                <div class="field">
+                    <label>Радиус скругления</label>
+                    <select id="cornerRadius" onchange="updateStyle()">
+                        <option value="0px">Прямые углы</option>
+                        <option value="8px">Маленький (8px)</option>
+                        <option value="14px" selected>Средний (14px)</option>
+                        <option value="20px">Большой (20px)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Размер текста</label>
+                    <select id="fontSize" onchange="updateStyle()">
+                        <option value="0.8">Маленький</option>
+                        <option value="0.9" selected>Средний</option>
+                        <option value="1.0">Большой</option>
+                        <option value="1.1">Очень большой</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Интенсивность теней</label>
+                    <select id="shadowIntensity" onchange="updateStyle()">
+                        <option value="0.3">Лёгкие</option>
+                        <option value="0.5" selected>Средние</option>
+                        <option value="0.8">Сильные</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-section-title">Картинка кубка</div>
+            <div class="settings-grid">
+                <div class="field">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="trophyImage" accept="image/*" onchange="handleTrophyUpload(event)">
+                        <label for="trophyImage" class="file-input-label" id="trophyLabel">
+                            Загрузить свою картинку кубка
+                        </label>
+                    </div>
+                    <span class="hint">PNG, JPG, SVG — рекомендуется 200×200px</span>
+                </div>
+                <div class="field">
+                    <label>Текст под кубком</label>
+                    <input type="text" id="champLabel" value="Чемпион" placeholder="Победитель">
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-section-title">Участники</div>
+            <div class="field">
+                <label>Список (по одному на строку)</label>
+                <textarea id="tPlayers" placeholder="Оставьте пустым для авто-генерации"></textarea>
+                <span class="hint">Имена можно менять прямо на карточках</span>
+            </div>
+        </div>
+
+    </div>
+    <div class="settings-footer">
+        <button class="btn btn-primary" onclick="buildBracket()" style="width:100%">Построить сетку</button>
+        <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary" onclick="shuffleNames()" style="flex:1">Рандом</button>
+            <button class="btn btn-secondary" onclick="resetBracket()" style="flex:1">Сброс</button>
+        </div>
+        <div class="dropdown" style="width:100%">
+            <button class="btn btn-primary" onclick="toggleDD()" style="width:100%;background:linear-gradient(135deg,var(--green),#06b6d4)">Экспорт</button>
+            <div class="dd-menu" id="dd">
+                <button onclick="exportPNG()">PNG</button>
+                <button onclick="exportJSON()">JSON</button>
+                <button onclick="exportCSV()">CSV</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let DATA = null;
+let customTrophy = null;
+let currentTheme = 'purple';
+let currentBg = 0;
+
+const POOL = [
+    'Фантом','Вектор','Нексус','Шторм','Арена','Титан','Оракул','Зенит',
+    'Квант','Пульсар','Спектр','Кристалл','Гром','Искра','Пламя','Ледник',
+    'Страж','Охотник','Рейнджер','Мистик','Феникс','Дракон','Грифон','Виверна'
+];
+
+const THEMES = {
+    purple:  { primary:'#8b5cf6', primaryL:'#a78bfa', primaryD:'#6d28d9', secondary:'#ec4899', accent:'#c084fc', text2:'#a78bfa' },
+    blue:    { primary:'#3b82f6', primaryL:'#60a5fa', primaryD:'#2563eb', secondary:'#10b981', accent:'#34d399', text2:'#60a5fa' },
+    orange:  { primary:'#f59e0b', primaryL:'#fbbf24', primaryD:'#d97706', secondary:'#ef4444', accent:'#f97316', text2:'#fbbf24' },
+    green:   { primary:'#10b981', primaryL:'#34d399', primaryD:'#059669', secondary:'#06b6d4', accent:'#2dd4bf', text2:'#34d399' },
+    indigo:  { primary:'#6366f1', primaryL:'#818cf8', primaryD:'#4f46e5', secondary:'#8b5cf6', accent:'#a78bfa', text2:'#818cf8' }
+};
+
+const BACKGROUNDS = [
+    { orbs: ['#8b5cf6', '#ec4899', '#c084fc'], pattern: 'rgba(139,92,246,0.1)' },
+    { orbs: ['#1e293b', '#334155', '#475569'], pattern: 'rgba(30,41,59,0.1)' },
+    { orbs: ['#1e1b4b', '#312e81', '#4338ca'], pattern: 'rgba(30,27,75,0.1)' },
+    { orbs: ['#0f172a', '#1e293b', '#334155'], pattern: 'rgba(15,23,42,0.1)' },
+    { orbs: ['#2d1b2d', '#4a1d4a', '#6b216b'], pattern: 'rgba(45,27,45,0.1)' },
+    { orbs: ['#0c1929', '#1e3a5f', '#2d5a87'], pattern: 'rgba(12,25,41,0.1)' }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const nextPow2 = n => { let p = 1; while (p < n) p *= 2; return p; };
+
+const roundLabel = (r, total) => {
+    if (r === total - 1) return 'Финал';
+    if (r === total - 2) return 'Полуфинал';
+    if (total - r === 3) return 'Четвертьфинал';
+    return 'Раунд ' + (r + 1);
+};
+
+const boWins = () => {
+    const f = $('tFormat').value;
+    return f === 'bo1' ? 1 : f === 'bo3' ? 2 : 3;
+};
+
+const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+};
+
+const parseNames = () => {
+    const raw = $('tPlayers').value.trim();
+    const count = parseInt($('tSize').value);
+    if (!raw) return Array.from({ length: count }, (_, i) => 'Участник ' + (i + 1));
+    return raw.split('\n').map(s => s.trim()).filter(Boolean);
+};
+
+function setTheme(theme) {
+    currentTheme = theme;
+    const t = THEMES[theme];
+    const root = document.documentElement.style;
+    root.setProperty('--primary', t.primary);
+    root.setProperty('--primary-l', t.primaryL);
+    root.setProperty('--primary-d', t.primaryD);
+    root.setProperty('--secondary', t.secondary);
+    root.setProperty('--accent', t.accent);
+    root.setProperty('--text2', t.text2);
+    root.setProperty('--border', t.primary + '33');
+    root.setProperty('--border-l', t.primary + '66');
+    root.setProperty('--line', t.primary + '40');
+    root.setProperty('--glow', t.primary + '33');
+
+    document.querySelectorAll('.color-option').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.color-option[data-theme="${theme}"]`)?.classList.add('active');
+
+    if (DATA) render();
+}
+
+function setBg(bgIndex) {
+    currentBg = bgIndex;
+    const bg = BACKGROUNDS[bgIndex];
+
+    document.querySelectorAll('.bg-option').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.bg-option[data-bg="${bgIndex}"]`)?.classList.add('active');
+
+    const orb1 = document.querySelector('.bg-orb1');
+    const orb2 = document.querySelector('.bg-orb2');
+    const orb3 = document.querySelector('.bg-orb3');
+    const pattern = document.querySelector('.bg-pattern');
+
+    if (orb1) orb1.style.background = bg.orbs[0];
+    if (orb2) orb2.style.background = bg.orbs[1];
+    if (orb3) orb3.style.background = bg.orbs[2];
+    if (pattern) {
+        pattern.style.backgroundImage = `
+            radial-gradient(circle at 20% 30%, ${bg.orbs[0]}20 0%, transparent 50%),
+            radial-gradient(circle at 80% 70%, ${bg.orbs[1]}15 0%, transparent 50%),
+            repeating-linear-gradient(45deg, transparent, transparent 35px, ${bg.pattern} 35px, ${bg.pattern} 70px)
+        `;
+    }
+}
+
+function updateStyle() {
+    const radius = $('cornerRadius').value;
+    const fontSize = $('fontSize').value;
+    const shadow = $('shadowIntensity').value;
+
+    document.documentElement.style.setProperty('--corner-radius', radius);
+    document.documentElement.style.setProperty('--shadow-intensity', shadow);
+    document.documentElement.style.setProperty('--font-scale', fontSize);
+
+    if (DATA) render();
+}
+
+function handleTrophyUpload(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            customTrophy = e.target.result;
+            const label = $('trophyLabel');
+            label.textContent = '✅ ' + file.name;
+            label.classList.add('has-file');
+            render();
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function toggleSettings() { $('settingsPanel').classList.toggle('open'); }
+function toggleDD() { $('dd').classList.toggle('show'); }
+
+function triggerConfetti() {
+    const duration = 3000;
+    const end = Date.now() + duration;
+
+    (function frame() {
+        confetti({
+            particleCount: 5,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0 },
+            colors: [THEMES[currentTheme].primary, THEMES[currentTheme].secondary]
+        });
+        confetti({
+            particleCount: 5,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1 },
+            colors: [THEMES[currentTheme].primary, THEMES[currentTheme].secondary]
+        });
+
+        if (Date.now() < end) {
+            requestAnimationFrame(frame);
+        }
+    }());
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('.dropdown')) $('dd').classList.remove('show');
+});
+
+function buildBracket() {
+    const names = parseNames();
+    const count = parseInt($('tSize').value);
+    const seedMode = $('tSeed').value;
+    const showThird = $('showThird').checked;
+    const tName = $('tName').value || 'Турнир';
+
+    $('bracketTitle').textContent = tName;
+
+    while (names.length < count) names.push('Участник ' + (names.length + 1));
+    const players = names.slice(0, count);
+    if (seedMode === 'random') shuffle(players);
+
+    const size = nextPow2(count);
+    while (players.length < size) players.push('BYE');
+
+    const rounds = Math.log2(size);
+    const matches = [];
+    let mid = 0;
+
+    let prevRound = [];
+    for (let i = 0; i < size / 2; i++) {
+        const m = {
+            id: mid++, round: 0,
+            p1: { name: players[i * 2], score: null },
+            p2: { name: players[i * 2 + 1], score: null },
+            winner: null, nextMatch: null
+        };
+        // Auto-resolve BYE in first round
+        if (m.p2.name === 'BYE' && m.p1.name !== 'BYE') {
+            m.winner = 0; m.p1.score = 1; m.p2.score = 0;
+        } else if (m.p1.name === 'BYE' && m.p2.name !== 'BYE') {
+            m.winner = 1; m.p1.score = 0; m.p2.score = 1;
+        } else if (m.p1.name === 'BYE' && m.p2.name === 'BYE') {
+            // Both BYE - this match is void, both are BYE
+            m.winner = 0; // Mark as resolved but it's a BYE vs BYE
+            m.p1.score = 0; m.p2.score = 0;
+        }
+        matches.push(m);
+        prevRound.push(m);
+    }
+
+    for (let r = 1; r < rounds; r++) {
+        const cur = [];
+        for (let i = 0; i < prevRound.length / 2; i++) {
+            const m = {
+                id: mid++, round: r,
+                p1: { name: 'TBD', score: null },
+                p2: { name: 'TBD', score: null },
+                winner: null, nextMatch: null
+            };
+            prevRound[i * 2].nextMatch = m.id;
+            prevRound[i * 2 + 1].nextMatch = m.id;
+            matches.push(m);
+            cur.push(m);
+        }
+        prevRound = cur;
+    }
+
+    DATA = { name: tName, size, rounds, showThird, matches, thirdPlace: null };
+    propagateAll();
+    render();
+    toggleSettings();
+}
+
+// Fixed propagateFrom - handles BYE in ALL rounds
+function propagateFrom(matchId) {
+    const m = DATA.matches.find(x => x.id === matchId);
+    if (!m || m.nextMatch === null) return;
+
+    const nm = DATA.matches.find(x => x.id === m.nextMatch);
+    if (!nm) return;
+
+    const parents = DATA.matches.filter(x => x.round === m.round && x.nextMatch === nm.id);
+    const idx = parents.indexOf(m);
+
+    // Handle BYE auto-resolution at propagation time
+    if (m.winner !== null) {
+        const wd = m.winner === 0 ? m.p1 : m.p2;
+
+        if (idx === 0) nm.p1.name = wd.name;
+        else nm.p2.name = wd.name;
+
+        // If the winner is BYE, auto-resolve the next match
+        if (wd.name === 'BYE') {
+            const otherIdx = idx === 0 ? 1 : 0;
+            const otherName = otherIdx === 0 ? nm.p1.name : nm.p2.name;
+
+            if (otherName !== 'TBD' && otherName !== 'BYE') {
+                // Real player vs BYE - real player wins
+                nm.winner = otherIdx;
+                const wins = boWins();
+                if (otherIdx === 0) { nm.p1.score = 1; nm.p2.score = 0; }
+                else { nm.p1.score = 0; nm.p2.score = 1; }
+                propagateFrom(nm.id);
+                return;
+            } else if (otherName === 'BYE') {
+                // BYE vs BYE - both advance as BYE, mark resolved
+                nm.winner = 0;
+                nm.p1.score = 0; nm.p2.score = 0;
+                propagateFrom(nm.id);
+                return;
+            }
+        }
+    } else {
+        // No winner yet - reset names
+        if (idx === 0) nm.p1.name = 'TBD';
+        else nm.p2.name = 'TBD';
+
+        // If next match had a result, reset it
+        if (nm.winner !== null) {
+            nm.winner = null;
+            nm.p1.score = null;
+            nm.p2.score = null;
+            propagateFrom(nm.id);
+            return;
+        }
+    }
+
+    propagateFrom(nm.id);
+}
+
+function propagateAll() {
+    // Process rounds in order
+    for (let r = 0; r < DATA.rounds; r++) {
+        const rms = DATA.matches.filter(m => m.round === r);
+        for (const m of rms) {
+            propagateFrom(m.id);
+        }
+        // Second pass to catch chained BYE resolutions
+        for (const m of rms) {
+            propagateFrom(m.id);
+        }
+    }
+    updateThirdPlace();
+}
+
+function updateThirdPlace() {
+    if (!DATA || !DATA.showThird || DATA.rounds < 2) {
+        DATA.thirdPlace = null;
+        return;
+    }
+    const sf = DATA.matches.filter(m => m.round === DATA.rounds - 2);
+    if (sf.length < 2 || sf[0].winner === null || sf[1].winner === null) {
+        DATA.thirdPlace = null;
+        return;
+    }
+    const los1 = sf[0].winner === 0 ? { ...sf[0].p2 } : { ...sf[0].p1 };
+    const los2 = sf[1].winner === 0 ? { ...sf[1].p2 } : { ...sf[1].p1 };
+    DATA.thirdPlace = { p1: los1, p2: los2, winner: null, score1: null, score2: null };
+}
+
+function setWinner(matchId, playerIdx) {
+    const m = DATA.matches.find(x => x.id === matchId);
+    if (!m) return;
+    if (m.p1.name === 'TBD' || m.p2.name === 'TBD' || m.p1.name === 'BYE' || m.p2.name === 'BYE') return;
+
+    if (m.winner === playerIdx) {
+        m.winner = null; m.p1.score = null; m.p2.score = null;
+    } else {
+        m.winner = playerIdx;
+        const wins = boWins();
+        if (playerIdx === 0) { m.p1.score = wins + 1; m.p2.score = Math.floor(Math.random() * wins); }
+        else { m.p2.score = wins + 1; m.p1.score = Math.floor(Math.random() * wins); }
+    }
+
+    // Check if final match
+    if (m.round === DATA.rounds - 1 && $('autoConfetti').checked) {
+        setTimeout(triggerConfetti, 300);
+    }
+
+    propagateFrom(matchId);
+    render();
+}
+
+function setScore(matchId, playerIdx, val) {
+    const m = DATA.matches.find(x => x.id === matchId);
+    if (!m) return;
+    const v = parseInt(val);
+    if (isNaN(v) || v < 0) return;
+
+    if (playerIdx === 1) m.p1.score = v; else m.p2.score = v;
+
+    if (m.p1.score !== null && m.p2.score !== null) {
+        if (m.p1.score > m.p2.score) m.winner = 0;
+        else if (m.p2.score > m.p1.score) m.winner = 1;
+        else m.winner = null;
+    } else { m.winner = null; }
+
+    // Check if final match
+    if (m.round === DATA.rounds - 1 && m.winner !== null && $('autoConfetti').checked) {
+        setTimeout(triggerConfetti, 300);
+    }
+
+    propagateFrom(matchId);
+    render();
+}
+
+function editName(matchId, playerIdx, val) {
+    const m = DATA.matches.find(x => x.id === matchId);
+    if (!m) return;
+    const trimmed = val.trim() || 'TBD';
+    if (playerIdx === 1) m.p1.name = trimmed; else m.p2.name = trimmed;
+    propagateAll();
+    render();
+}
+
+function setTPScore(playerIdx, val) {
+    if (!DATA || !DATA.thirdPlace) return;
+    const v = parseInt(val);
+    if (isNaN(v) || v < 0) return;
+
+    if (playerIdx === 1) DATA.thirdPlace.score1 = v;
+    else DATA.thirdPlace.score2 = v;
+
+    if (DATA.thirdPlace.score1 !== null && DATA.thirdPlace.score2 !== null) {
+        if (DATA.thirdPlace.score1 > DATA.thirdPlace.score2) DATA.thirdPlace.winner = 0;
+        else if (DATA.thirdPlace.score2 > DATA.thirdPlace.score1) DATA.thirdPlace.winner = 1;
+        else DATA.thirdPlace.winner = null;
+    } else {
+        DATA.thirdPlace.winner = null;
+    }
+    render();
+}
+
+function setTPWinner(playerIdx) {
+    if (!DATA || !DATA.thirdPlace) return;
+    if (DATA.thirdPlace.winner === playerIdx) {
+        DATA.thirdPlace.winner = null;
+        DATA.thirdPlace.score1 = null;
+        DATA.thirdPlace.score2 = null;
+    } else {
+        DATA.thirdPlace.winner = playerIdx;
+        const w = boWins();
+        if (playerIdx === 0) {
+            DATA.thirdPlace.score1 = w + 1;
+            DATA.thirdPlace.score2 = Math.floor(Math.random() * w);
+        } else {
+            DATA.thirdPlace.score2 = w + 1;
+            DATA.thirdPlace.score1 = Math.floor(Math.random() * w);
+        }
+    }
+    render();
+}
+
+function getTrophyHTML() {
+    if (customTrophy) {
+        return `<img class="trophy-img" src="${customTrophy}">`;
+    }
+    return `<svg class="trophy-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="trophyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:${THEMES[currentTheme].primary}"/>
+            <stop offset="100%" style="stop-color:${THEMES[currentTheme].secondary}"/>
+        </linearGradient></defs>
+        <path fill="url(#trophyGrad)" d="M19 3h-3V2h-8v1H5C3.34 3 2 4.34 2 6v3c0 2.97 2.16 5.43 5 5.91V17c0 1.66 1.34 3 3 3h4c1.66 0 3-1.34 3-3v-2.09c2.84-.48 5-2.94 5-5.91V6c0-1.66-1.34-3-3-3zM4 9V6h4v5.09c-2.28-.44-4-2.37-4-5.09zm10 8c0 .55-.45 1-1 1h-4c-.55 0-1-.45-1-1v-2h6v2zm6-8c0 2.72-1.72 4.65-4 5.09V6h4v3z"/>
+    </svg>`;
+}
+
+function render() {
+    $('emptyState').style.display = 'none';
+    const bc = $('bracketContent');
+    bc.style.display = 'block';
+
+    const animateCards = $('animateCards').checked;
+    const showScores = $('showScores').checked;
+    const showWinners = $('showWinners').checked;
+    const hideByes = $('hideByes').checked;
+
+    const byRound = {};
+    DATA.matches.forEach(m => {
+        if (!byRound[m.round]) byRound[m.round] = [];
+        byRound[m.round].push(m);
+    });
+
+    let html = '<div class="bracket-wrap">';
+
+    for (let r = 0; r < DATA.rounds; r++) {
+        const rms = (byRound[r] || []).filter(m => {
+            if (hideByes) {
+                // Hide matches where both players are BYE or both names start with "Участник" placeholder
+                if (m.p1.name === 'BYE' && m.p2.name === 'BYE') return false;
+            }
+            return true;
+        });
+
+        html += `<div class="round-col" ${animateCards ? 'style="animation:fadeUp .5s ease forwards;opacity:0;animation-delay:' + ((r + 1) * .08) + 's"' : ''}>`;
+        html += `<div class="round-title"><span class="rn">${roundLabel(r, DATA.rounds)}</span></div>`;
+
+        rms.forEach(m => {
+            const w0 = m.winner === 0, w1 = m.winner === 1;
+            const l0 = m.winner === 1, l1 = m.winner === 0;
+            const tbd1 = m.p1.name === 'TBD', tbd2 = m.p2.name === 'TBD';
+            const bye1 = m.p1.name === 'BYE', bye2 = m.p2.name === 'BYE';
+            const done = m.winner !== null;
+            const editable = !tbd1 && !tbd2 && !bye1 && !bye2;
+            const isByeMatch = bye1 && bye2;
+
+            html += `<div class="match-cell"><div class="match-card ${done ? 'done' : ''} ${isByeMatch ? 'bye-card' : ''}">`;
+
+            // Player 1 row
+            html += `<div class="p-row ${w0 ? 'winner' : ''} ${l0 ? 'loser' : ''} ${bye1 ? 'bye' : ''}">`;
+            if (editable && showWinners) html += `<button class="win-btn ${w0 ? 'active' : ''}" onclick="setWinner(${m.id},0)" title="Победитель"></button>`;
+            html += `<input class="p-name ${tbd1 || bye1 ? 'tbd' : ''}" value="${esc(m.p1.name)}" ${tbd1 || bye1 ? 'readonly' : ''} onchange="editName(${m.id},1,this.value)" onfocus="this.select()" style="background:transparent;border:none;color:var(--text);outline:none;flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 30px;">`;
+            if (showScores) {
+                if (editable) {
+                    html += `<input type="number" class="score-edit" min="0" value="${m.p1.score !== null ? m.p1.score : ''}" placeholder="–" onchange="setScore(${m.id},1,this.value)" onfocus="this.select()">`;
+                } else {
+                    html += `<span style="width:34px;text-align:center;font-weight:800;color:var(--text2);margin-right:6px;background:rgba(0,0,0,.3);padding:4px 6px;border-radius:7px">${m.p1.score !== null ? m.p1.score : '–'}</span>`;
+                }
+            }
+            html += `</div>`;
+
+            // Player 2 row
+            html += `<div class="p-row ${w1 ? 'winner' : ''} ${l1 ? 'loser' : ''} ${bye2 ? 'bye' : ''}">`;
+            if (editable && showWinners) html += `<button class="win-btn ${w1 ? 'active' : ''}" onclick="setWinner(${m.id},1)" title="Победитель"></button>`;
+            html += `<input class="p-name ${tbd2 || bye2 ? 'tbd' : ''}" value="${esc(m.p2.name)}" ${tbd2 || bye2 ? 'readonly' : ''} onchange="editName(${m.id},2,this.value)" onfocus="this.select()" style="background:transparent;border:none;color:var(--text);outline:none;flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 30px;">`;
+            if (showScores) {
+                if (editable) {
+                    html += `<input type="number" class="score-edit" min="0" value="${m.p2.score !== null ? m.p2.score : ''}" placeholder="–" onchange="setScore(${m.id},2,this.value)" onfocus="this.select()">`;
+                } else {
+                    html += `<span style="width:34px;text-align:center;font-weight:800;color:var(--text2);margin-right:6px;background:rgba(0,0,0,.3);padding:4px 6px;border-radius:7px">${m.p2.score !== null ? m.p2.score : '–'}</span>`;
+                }
+            }
+            html += `</div>`;
+
+            html += `</div></div>`;
+        });
+
+        html += `</div>`;
+    }
+
+    // Champion
+    const finalM = DATA.matches.find(m => m.round === DATA.rounds - 1);
+    if (finalM && finalM.winner !== null) {
+        const champ = finalM.winner === 0 ? finalM.p1.name : finalM.p2.name;
+        if (champ !== 'BYE' && champ !== 'TBD') {
+            const champLabel = $('champLabel').value || 'Чемпион';
+            html += `<div class="champ-col"><div class="champ-card">`;
+            html += getTrophyHTML();
+            html += `<div class="lbl">${esc(champLabel)}</div>`;
+            html += `<div class="cname">${esc(champ)}</div>`;
+            html += `</div></div>`;
+        }
+    }
+
+    // Third place
+    if (DATA.showThird && DATA.thirdPlace) {
+        const tp = DATA.thirdPlace;
+        const tpw0 = tp.winner === 0, tpw1 = tp.winner === 1;
+        html += `<div class="third-section">`;
+        html += `<div class="tp-title">🥉 Матч за 3-е место</div>`;
+        html += `<div class="tp-match"><div class="match-card">`;
+
+        html += `<div class="p-row ${tpw0 ? 'winner' : ''} ${tpw1 ? 'loser' : ''}">`;
+        if (showWinners) html += `<button class="win-btn ${tpw0 ? 'active' : ''}" onclick="setTPWinner(0)" title="Победитель"></button>`;
+        html += `<span class="p-name" style="text-align:center;flex:1;color:var(--text)">${esc(tp.p1.name)}</span>`;
+        if (showScores) {
+            html += `<input type="number" class="score-edit" min="0" value="${tp.score1 !== null ? tp.score1 : ''}" placeholder="–" onchange="setTPScore(1,this.value)" onfocus="this.select()">`;
+        }
+        html += `</div>`;
+
+        html += `<div class="p-row ${tpw1 ? 'winner' : ''} ${tpw0 ? 'loser' : ''}">`;
+        if (showWinners) html += `<button class="win-btn ${tpw1 ? 'active' : ''}" onclick="setTPWinner(1)" title="Победитель"></button>`;
+        html += `<span class="p-name" style="text-align:center;flex:1;color:var(--text)">${esc(tp.p2.name)}</span>`;
+        if (showScores) {
+            html += `<input type="number" class="score-edit" min="0" value="${tp.score2 !== null ? tp.score2 : ''}" placeholder="–" onchange="setTPScore(2,this.value)" onfocus="this.select()">`;
+        }
+        html += `</div>`;
+
+        html += `</div></div></div>`;
+    }
+
+    html += `</div>`;
+    bc.innerHTML = html;
+}
+
+function shuffleNames() {
+    const n = parseNames();
+    shuffle(n);
+    $('tPlayers').value = n.join('\n');
+}
+
+function resetBracket() {
+    DATA = null;
+    $('emptyState').style.display = '';
+    $('bracketContent').style.display = 'none';
+    $('bracketTitle').textContent = 'SK_Champions';
+    $('bracketContent').innerHTML = '';
+}
+
+async function exportPNG() {
+    if (!DATA) { alert('Сначала постройте сетку!'); return; }
+
+    const container = $('bracketContainer');
+    const scroll = $('bracketScroll');
+    const content = $('bracketContent');
+    const originalOverflow = scroll.style.overflow;
+
+    // Expand container for export
+    scroll.style.overflow = 'visible';
+    container.style.height = 'auto';
+
+    // Disable animations
+    if ($('animateCards').checked) {
+        content.querySelectorAll('.round-col').forEach(c => c.style.animation = 'none');
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 150));
+
+    try {
+        const canvas = await html2canvas(container, {
+            backgroundColor: '#0a0a0f',
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            logging: false,
+            onclone: (clonedDoc) => {
+                const clonedContainer = clonedDoc.getElementById('bracketContainer');
+                if (clonedContainer) {
+                    clonedContainer.style.height = 'auto';
+                    clonedContainer.style.overflow = 'visible';
+                }
+                const clonedScroll = clonedDoc.getElementById('bracketScroll');
+                if (clonedScroll) {
+                    clonedScroll.style.overflow = 'visible';
+                }
+            }
+        });
+
+        const link = document.createElement('a');
+        link.download = DATA.name.replace(/\s+/g, '_') + '_bracket.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    } catch (err) {
+        alert('Ошибка экспорта: ' + err.message);
+        console.error(err);
+    } finally {
+        scroll.style.overflow = originalOverflow;
+        if ($('animateCards').checked) {
+            content.querySelectorAll('.round-col').forEach(c => c.style.animation = '');
+        }
+    }
+}
+
+function exportJSON() {
+    if (!DATA) return alert('Сначала постройте сетку!');
+    download(JSON.stringify(DATA, null, 2), DATA.name.replace(/\s+/g, '_') + '.json');
+}
+
+function exportCSV() {
+    if (!DATA) return alert('Сначала постройте сетку!');
+    let csv = 'Раунд,Матч,Игрок 1,Счёт 1,Игрок 2,Счёт 2,Победитель\n';
+    DATA.matches.forEach(m => {
+        const w = m.winner === 0 ? m.p1.name : m.winner === 1 ? m.p2.name : '–';
+        csv += `${roundLabel(m.round, DATA.rounds)},${m.id + 1},"${m.p1.name}",${m.p1.score ?? ''},"${m.p2.name}",${m.p2.score ?? ''},"${w}"\n`;
+    });
+    download(csv, DATA.name.replace(/\s+/g, '_') + '.csv');
+}
+
+function download(content, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content]));
+    a.download = name; a.click();
+}
+
+// Initialize
+shuffleNames();
+setBg(0);
+</script>
+
+</body>
+</html>
